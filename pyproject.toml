@@ -1,10 +1,12 @@
 [project]
 name = "eeg-mammoth"
 version = "0.1.0"
-description = "Add your description here"
+description = "EEG analysis pipeline for a working memory dataset"
 readme = "README.md"
 authors = [
-    { name = "Marco von Rosenberg" }
+    { name = "Marco von Rosenberg" },
+    { name = "Jannik Graef" },
+    { name = "Moritz Dallinger" }
 ]
 requires-python = ">=3.13"
 dependencies = [
