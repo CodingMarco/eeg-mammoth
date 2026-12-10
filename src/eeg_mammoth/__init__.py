@@ -21,6 +21,13 @@ def _add_download_step(steps: argparse._SubParsersAction) -> None:
         description=f"Download the OpenNeuro dataset to '{bids_root}'.",
     )
 
+def _add_prep_step(steps: argparse._SubParsersAction) -> None:
+    steps.add_parser(
+        "prep",
+        help="Filters the data and interpolates bad channels",
+        description="Filters the data and interpolates bad channels",
+    )
+
 
 def _add_interpolate_step(steps: argparse._SubParsersAction) -> None:
     parser = steps.add_parser("interpolate", help="Interpolate bad EEG channels")
@@ -42,6 +49,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     step_parser = commands.add_parser("step", help="Run an individual pipeline step")
     steps = step_parser.add_subparsers(dest="step", required=True)
     _add_download_step(steps)
+    _add_prep_step(steps)
     _add_interpolate_step(steps)
 
     return parser.parse_args(argv)
@@ -52,6 +60,10 @@ def _run_step(step: str, args: argparse.Namespace) -> None:
         from .steps.download import download_dataset
 
         download_dataset()
+    elif step == "prep":
+            from .steps.prep import prep
+
+            prep()
     else:
         raise SystemExit(f"The '{step}' step is not implemented yet.")
 
