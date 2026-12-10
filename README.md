@@ -31,6 +31,15 @@ git clone git@github.com:CodingMarco/eeg-mammoth.git
 # Inside it, install the dependencies using uv
 uv sync
 
+# Show the available commands
+uv run eeg-mammoth --help
+
+# Run just the "download" step
+uv run eeg-mammoth step download
+
 # Run the whole pipeline
-uv run eeg-mammoth
+uv run eeg-mammoth run --out derivatives/mammoth
+
+# Run a single step on a prepared recording
+uv run eeg-mammoth step interpolate --input prepared_raw.fif --output interpolated_raw.fif
 ```

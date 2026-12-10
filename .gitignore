@@ -1,3 +1,6 @@
+# Project-specific files
+working_memory_dataset/
+
 # Python-generated files
 __pycache__/
 *.py[oc]
