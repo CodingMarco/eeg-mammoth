@@ -1,6 +1,6 @@
 import openneuro
 
-from .config import bids_root, subject
+from eeg_mammoth.config import bids_root, subject
 
 
 def download_dataset() -> None:

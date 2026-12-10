@@ -49,7 +49,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def _run_step(step: str, args: argparse.Namespace) -> None:
     if step == "download":
-        from .download import download_dataset
+        from .steps.download import download_dataset
 
         download_dataset()
     else:
