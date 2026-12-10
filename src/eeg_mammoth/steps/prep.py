@@ -11,14 +11,8 @@ def prep(raw) -> any:
     }
 
     prep = pyprep.PrepPipeline(raw, prep_params, raw.get_montage())
-    prep.fit() # this filters line noise, indentifies bad channels, then interpolates them.
-
-    #instead of prep.fit() you can run it step by step:
-    #
-    #prep.remove_line_noise()
-    #prep.robust_reference(interpolate_bads=True/False) #interpolate_bads is True as default
-
+    prep.remove_line_noise() # this filters line noise, indentifies bad channels, then interpolates them.
+    prep.robust_reference(interpolate_bads=False)     #bad channels will are saved in prep.raw["bads"]
 
     #raw = prep.raw  #maybe?
-
     return prep.raw
