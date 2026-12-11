@@ -7,7 +7,7 @@
       "request": "launch",
       "python": "${workspaceFolder}/.venv/bin/python",
       "program": "${workspaceFolder}/.venv/bin/eeg-mammoth",
-      "args": ["step", "ica"],
+      "args": ["step", "ica", "--debug"],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     }

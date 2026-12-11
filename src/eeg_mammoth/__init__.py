@@ -1,6 +1,5 @@
 import argparse
 from collections.abc import Sequence
-from pathlib import Path
 
 from mne.io import BaseRaw
 
@@ -9,12 +8,10 @@ from .pipeline import reuse_or_build_raw
 
 
 def _add_run_command(commands: argparse._SubParsersAction) -> None:
-    parser = commands.add_parser(
+    commands.add_parser(
         "run",
-        help="Run the full pipeline",
-        description=f"Run the full pipeline on the BIDS dataset at '{bids_root}'.",
+        help="Run the pipeline through the latest implemented step",
     )
-    parser.add_argument("--out", type=Path, required=True, help="Output directory")
 
 
 def _add_step_command(commands: argparse._SubParsersAction) -> None:
@@ -30,7 +27,7 @@ def _add_step_command(commands: argparse._SubParsersAction) -> None:
 
     prep = steps.add_parser(
         "prep",
-        help="Prepare EEG data and save or reuse its checkpoint",
+        help="Prepare EEG data and save its checkpoint",
     )
     prep.set_defaults(handler=_run_prep)
 
@@ -39,9 +36,9 @@ def _add_step_command(commands: argparse._SubParsersAction) -> None:
 
     for step_parser in set(steps.choices.values()):
         step_parser.add_argument(
-            "--force",
+            "--debug",
             action="store_true",
-            help="Rebuild this step's checkpoint, if any",
+            help="Debug this step (show plots, print more debug info, etc.)",
         )
 
 
@@ -56,29 +53,36 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _run_download(*, force: bool = False) -> None:
+def _run_download(*, force: bool = False, debug: bool = False) -> BaseRaw:
     from .steps.download import download_dataset
+    from .steps.load_data import load_data
 
     download_dataset()
+    return load_data()
 
 
-def _run_prep(*, force: bool = False) -> BaseRaw:
-    from .steps.load_data import load_data
+def _run_prep(*, force: bool = False, debug: bool = False) -> BaseRaw:
     from .steps.prep import prep
 
-    return reuse_or_build_raw("prep", lambda: prep(load_data()), force=force)
+    return reuse_or_build_raw("prep", lambda: prep(_run_download()), force=force)
 
 
-def _run_ica(*, force: bool = False) -> BaseRaw:
+def _run_ica(*, force: bool = False, debug: bool = False) -> BaseRaw:
     from .steps.correction_with_ica import run_correction_with_ica
 
     return reuse_or_build_raw(
-        "ica", lambda: run_correction_with_ica(_run_prep()), force=force
+        "ica", lambda: run_correction_with_ica(_run_prep(), debug=debug), force=force
     )
+
+
+def _run() -> BaseRaw:
+    # Just run the latest implemented step with no force
+    return _run_ica()
 
 
 def main() -> None:
     args = _parse_args()
     if args.command == "run":
-        raise SystemExit("The full pipeline is not implemented yet.")
-    args.handler(force=args.force)
+        _run()
+    else:  # command == "step"
+        args.handler(force=True, debug=args.debug)

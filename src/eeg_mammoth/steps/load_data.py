@@ -4,7 +4,7 @@ from mne_bids import BIDSPath, read_raw_bids
 from eeg_mammoth.config import bids_root, resampleRate, session, subject, task
 
 
-def load_data() -> mne.io.Raw:
+def load_data() -> mne.io.BaseRaw:
     bids_path = BIDSPath(
         root=bids_root, subject=subject, session=session, task=task, datatype="eeg"
     )

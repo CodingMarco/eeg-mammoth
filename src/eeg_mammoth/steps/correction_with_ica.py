@@ -4,10 +4,13 @@ from mne.preprocessing import ICA
 from mne_icalabel import label_components
 
 
-def run_correction_with_ica(raw: mne.io.BaseRaw) -> mne.io.BaseRaw:
-    plt.ion()
+def run_correction_with_ica(
+    raw: mne.io.BaseRaw, *, debug: bool = False
+) -> mne.io.BaseRaw:
     raw.filter(l_freq=1, h_freq=40)
-    raw.plot(use_opengl=True, theme="light", block=False)
+    if debug:
+        plt.ion()
+        raw.plot(use_opengl=True, theme="light", block=False)
 
     # ICLabel expects the signal to be filtered from 1-100 Hz
     # See: https://mne.tools/mne-icalabel/stable/generated/examples/00_iclabel.html
@@ -28,16 +31,15 @@ def run_correction_with_ica(raw: mne.io.BaseRaw) -> mne.io.BaseRaw:
     explained_var_ratio = ica.get_explained_variance_ratio(filt_raw)["eeg"]
     print(f"Fraction of variance explained by all components: {explained_var_ratio}")
 
-    ica.plot_components()
-
-    ica.plot_sources(raw, theme="light", block=False)
-
     ic_labels = label_components(filt_raw, ica, method="iclabel")
     for i, label in enumerate(ic_labels["labels"]):
         print(f"Component {i}: {label}")
-    ica.plot_properties(raw, picks=[0, 1, 2, 3, 4], verbose=False)
 
-    plt.show(block=True)
+    if debug:
+        ica.plot_components()
+        ica.plot_sources(raw, theme="light", block=False)
+        ica.plot_properties(raw, picks=[0, 1, 2, 3, 4], verbose=False)
+        plt.show(block=True)
 
     # TODO: apply corrections
 

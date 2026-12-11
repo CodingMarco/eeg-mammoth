@@ -9,7 +9,7 @@ from .config import subject
 CHECKPOINT_DIR = Path("checkpoints") / f"sub-{subject}"
 
 
-def load_raw(step: str) -> mne.io.BaseRaw | None:
+def load_raw(step: str) -> mne.io.Raw | None:
     checkpoint = CHECKPOINT_DIR / f"{step}_raw.fif"
     if not checkpoint.is_file():
         return None
