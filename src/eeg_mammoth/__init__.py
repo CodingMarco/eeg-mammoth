@@ -34,6 +34,14 @@ def _add_step_command(commands: argparse._SubParsersAction) -> None:
     ica = steps.add_parser("ica", help="Run ICA on the prepared EEG data")
     ica.set_defaults(handler=_run_ica)
 
+    filter_interpolate_average = steps.add_parser(
+        "filter_interpolate_average",
+        help="Apply final band-pass filter, "
+        "interpolate bad channels, and re-reference the "
+        "ICA-corrected EEG data to common average reference.",
+    )
+    filter_interpolate_average.set_defaults(handler=_run_filter_interpolate_average)
+
     for step_parser in set(steps.choices.values()):
         step_parser.add_argument(
             "--debug",
@@ -74,6 +82,18 @@ def _run_ica(*, force: bool = False, debug: bool = False) -> BaseRaw:
 
     return reuse_or_build_raw(
         "ica", lambda: run_correction_with_ica(_run_prep(), debug=debug), force=force
+    )
+
+
+def _run_filter_interpolate_average(
+    *, force: bool = False, debug: bool = False
+) -> BaseRaw:
+    from .steps.filter_interpolate_average import run_filter_interpolate_average
+
+    return reuse_or_build_raw(
+        "filter_interpolate_average",
+        lambda: run_filter_interpolate_average(_run_ica(), debug=debug),
+        force=force,
     )
 
 
