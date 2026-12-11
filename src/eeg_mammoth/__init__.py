@@ -57,6 +57,8 @@ def _run_download(*, force: bool = False, debug: bool = False) -> BaseRaw:
     from .steps.download import download_dataset
     from .steps.load_data import load_data
 
+    # download_dataset() is idempotent: it fixes/continues broken/interrupted downloads,
+    # but doesn't re-download correct data.
     download_dataset()
     return load_data()
 
