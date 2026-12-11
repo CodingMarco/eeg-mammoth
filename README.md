@@ -14,13 +14,14 @@ Context: https://www.s-ccs.de/course_EEG/course.html
 | Bad Channels | Identify by visual inspection | Automate this using PyPREP |
 | 50 Hz | Already filtered out | Filter out for ICA using PyPREP |
 | Artefacts | After ICA, ocular components identified and removed by hand | IC-Label, also remove muscle artefacts |
-| Filter | Band-pass filter 1–40 Hz | Same (0.1 Hz as lower edge leaves too much baseline drift for AutoReject) |
-| Interpolate missing/removed/invalid channels | Spherical interpolation | Same (or leave out if possible?) |
-| Averaging | Probably mean (never specified) | Same |
+| Filter | Band-pass filter 1–40 Hz (before ICA) | Same, but after ICA (0.1 Hz as lower edge leaves too much baseline drift for AutoReject) |
+| Interpolate missing/removed/invalid channels | Spherical interpolation | Same |
+| Averaging | Average of all channels | Same |
 | Epoch creation & trial selection | Extract stimulus-locked epochs; retain correct responses; visually reject contaminated epochs | Epoch from -0.4 to 6.0 s, label retention (1.5 s) and retrieval (3.5 s), select correct responses, and use AutoReject to repair channels and drop contaminated epochs |
 | Spatial transformations | Re-reference to common average; apply CSD | Same |
-| Baseline correction | −400 to −100 | BSL regression |
-| Statistic | One-sample t-tests against zero, then FDR correction | Same |
+| Time–frequency | Multitaper, 1–40 Hz, cycles = frequency / 2, 10 s epochs | Same, but 6.4 s epochs with 0.5 s mirror padding |
+| Baseline correction | Percent change from −400 to −100 ms | Same for now; BSL regression planned |
+| Statistic | One-sample t-tests against zero with FDR correction (to select time windows) and linear mixed models for the hypotheses | Same |
 
 ## Running the project
 

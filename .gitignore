@@ -1,6 +1,7 @@
 # Project-specific files
 working_memory_dataset/
 /checkpoints/
+/results/
 
 # Created by https://www.toptal.com/developers/gitignore/api/python,virtualenv,venv,visualstudiocode
 # Edit at https://www.toptal.com/developers/gitignore?templates=python,virtualenv,venv,visualstudiocode
