@@ -48,6 +48,11 @@ def _add_step_command(commands: argparse._SubParsersAction) -> None:
     )
     epoch.set_defaults(handler=_run_epoch)
 
+    spatial = steps.add_parser(
+        "spatial", help="Apply average reference and current source density to epochs"
+    )
+    spatial.set_defaults(handler=_run_spatial)
+
     for step_parser in set(steps.choices.values()):
         step_parser.add_argument(
             "--debug",
@@ -115,9 +120,19 @@ def _run_epoch(*, force: bool = False, debug: bool = False) -> BaseEpochs:
     )
 
 
+def _run_spatial(*, force: bool = False, debug: bool = False) -> BaseEpochs:
+    from .steps.spatial import spatial
+
+    return reuse_or_build_epochs(
+        "spatial",
+        lambda: spatial(_run_epoch()),
+        force=force,
+    )
+
+
 def _run() -> BaseEpochs:
     # Just run the latest implemented step with no force
-    return _run_epoch()
+    return _run_spatial()
 
 
 def main() -> None:
