@@ -1,6 +1,5 @@
 import matplotlib.pyplot as plt
 import mne
-from matplotlib.figure import Figure
 from mne.preprocessing import ICA
 from mne_icalabel import label_components
 
@@ -8,7 +7,6 @@ from mne_icalabel import label_components
 def run_correction_with_ica(
     raw: mne.io.BaseRaw, *, debug: bool = False
 ) -> mne.io.BaseRaw:
-    raw.filter(l_freq=1, h_freq=40)
     if debug:
         plt.ion()
         raw.plot(
