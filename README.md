@@ -11,13 +11,13 @@ Context: https://www.s-ccs.de/course_EEG/course.html
 
 | Step | Authors | Mammoth |
 |---|---|---|
-| Filter | Band-pass filter 1–40 Hz | 0.1–40 Hz (but keep separate copy for ICA with 1 Hz high-pass) |
 | Bad Channels | Identify by visual inspection | Automate this using PyPREP |
-| 50 Hz | Already filtered out | Same (none for ICA) |
+| 50 Hz | Already filtered out | Filter out for ICA using PyPREP |
 | Artefacts | After ICA, ocular components identified and removed by hand | IC-Label, also remove muscle artefacts |
+| Filter | Band-pass filter 1–40 Hz | Same (0.1 Hz as lower edge leaves too much baseline drift for AutoReject) |
 | Interpolate missing/removed/invalid channels | Spherical interpolation | Same (or leave out if possible?) |
 | Averaging | Probably mean (never specified) | Same |
-| Epoch creation & trial selection | Add calculated event labels; epoching; retain correct responses; remove contaminated epochs | Subsep 1,2: Same, autoreject contaminated epochs |
+| Epoch creation & trial selection | Extract stimulus-locked epochs; retain correct responses; visually reject contaminated epochs | Epoch from -0.4 to 6.0 s, label retention (1.5 s) and retrieval (3.5 s), select correct responses, and use AutoReject to repair channels and drop contaminated epochs |
 | Spatial transformations | Re-reference to common average; apply CSD | Same |
 | Baseline correction | −400 to −100 | BSL regression |
 | Statistic | One-sample t-tests against zero, then FDR correction | Same |

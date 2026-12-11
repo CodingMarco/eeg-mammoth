@@ -1,10 +1,11 @@
 import argparse
 from collections.abc import Sequence
 
+from mne import BaseEpochs
 from mne.io import BaseRaw
 
 from .config import bids_root
-from .pipeline import reuse_or_build_raw
+from .pipeline import reuse_or_build_epochs, reuse_or_build_raw
 
 
 def _add_run_command(commands: argparse._SubParsersAction) -> None:
@@ -41,6 +42,11 @@ def _add_step_command(commands: argparse._SubParsersAction) -> None:
         "ICA-corrected EEG data to common average reference.",
     )
     filter_interpolate_average.set_defaults(handler=_run_filter_interpolate_average)
+
+    epoch = steps.add_parser(
+        "epoch", help="Extract correct Sternberg trials and clean them with AutoReject"
+    )
+    epoch.set_defaults(handler=_run_epoch)
 
     for step_parser in set(steps.choices.values()):
         step_parser.add_argument(
@@ -99,9 +105,19 @@ def _run_filter_interpolate_average(
     )
 
 
-def _run() -> BaseRaw:
+def _run_epoch(*, force: bool = False, debug: bool = False) -> BaseEpochs:
+    from .steps.epoch import run_epoch
+
+    return reuse_or_build_epochs(
+        "epoch",
+        lambda: run_epoch(_run_filter_interpolate_average(), debug=debug),
+        force=force,
+    )
+
+
+def _run() -> BaseEpochs:
     # Just run the latest implemented step with no force
-    return _run_filter_interpolate_average()
+    return _run_epoch()
 
 
 def main() -> None:

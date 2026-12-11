@@ -19,14 +19,15 @@ def load_raw(step: str) -> mne.io.Raw | None:
 
 
 def save_raw(step: str, raw: mne.io.BaseRaw) -> None:
-    checkpoint = CHECKPOINT_DIR / f"{step}_raw.fif"
+    _save_checkpoint(CHECKPOINT_DIR / f"{step}_raw.fif", raw)
+
+
+def _save_checkpoint(checkpoint: Path, data: mne.io.BaseRaw | mne.BaseEpochs) -> None:
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=checkpoint.parent) as temp_dir:
-        files = raw.save(Path(temp_dir) / checkpoint.name, fmt="double")
+        files = data.save(Path(temp_dir) / checkpoint.name, fmt="double")
         if len(files) != 1:
-            raise ValueError(
-                f"Recording from '{step}' is too large for one FIF checkpoint."
-            )
+            raise ValueError(f"Data is too large for one FIF checkpoint: {checkpoint}")
         files[0].replace(checkpoint)
 
     print(f"Saved checkpoint: {checkpoint}")
@@ -46,3 +47,19 @@ def reuse_or_build_raw(
     raw = build()
     save_raw(step, raw)
     return raw
+
+
+def reuse_or_build_epochs(
+    step: str,
+    build: Callable[[], mne.BaseEpochs],
+    *,
+    force: bool = False,
+) -> mne.BaseEpochs:
+    checkpoint = CHECKPOINT_DIR / f"{step}_epo.fif"
+    if not force and checkpoint.is_file():
+        print(f"Using checkpoint: {checkpoint}")
+        return mne.read_epochs(checkpoint, preload=True)
+
+    epochs = build()
+    _save_checkpoint(checkpoint, epochs)
+    return epochs

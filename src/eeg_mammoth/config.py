@@ -11,5 +11,5 @@ resample_rate = 250
 ica_n_components = 15
 
 # Step: filter_interpolate_average
-filter_l_freq = 0.1
+filter_l_freq = 1
 filter_h_freq = 40.0
