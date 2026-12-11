@@ -6,7 +6,9 @@ import matplotlib.pyplot as plt
 import mne
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
+from mne.stats import fdr_correction
 from mne.time_frequency import AverageTFR, EpochsTFR
+from scipy import stats
 
 from eeg_mammoth.config import (
     subject,
@@ -55,6 +57,14 @@ EFFECTS = (
     Effect("alpha", "retrieval", ("PO3", "PO4"), (3.750, 4.200)),
 )
 EFFECT_CHANNELS = sorted({channel for e in EFFECTS for channel in e.channels})
+
+# Time courses (name, rhythm, channels), as in the paper's Fig. 3
+PANELS = (
+    ("Theta 4-7 Hz at FCz", "theta", ("FCz",)),
+    ("Alpha (IAF) at PO3/PO4", "alpha", ("PO3", "PO4")),
+    ("Alpha (IAF) at PO7/PO8", "alpha", ("PO7", "PO8")),
+)
+SIGNIFICANCE_LEVEL = 0.01  # FDR-corrected, as in the paper's Fig. 3
 
 # Ordinal blues for the difficulty levels, diverging blue (ERD) - gray - red (ERS)
 DIFFICULTY_COLORS = dict(zip(DIFFICULTY_LEVELS, ("#84b9f3", "#257de0", "#0f4a96")))
@@ -233,6 +243,38 @@ def _effect_rows(
     return rows
 
 
+def _single_trial_erds(
+    trial_power: EpochsTFR, channels: tuple[str, ...], band: tuple[float, float]
+) -> np.ndarray:
+    """
+    ERD/ERS in percent per trial and time point, averaged over channels and band
+    """
+    power = trial_power.get_data(picks=list(channels), fmin=band[0], fmax=band[1])
+    times = trial_power.times
+    in_baseline = (times >= tfr_baseline[0]) & (times <= tfr_baseline[1])
+    baseline = power[..., in_baseline].mean(axis=(0, -1))
+    return 100 * (power / baseline[..., None] - 1).mean(axis=(1, 2))
+
+
+def _significant_intervals(
+    erds: np.ndarray, times: np.ndarray
+) -> list[tuple[float, float]]:
+    """
+    Time intervals where ERD/ERS differs from 0 across trials
+    """
+    after_onset = times >= 0
+    _, p_values = stats.ttest_1samp(erds[:, after_onset], 0.0, axis=0)
+    significant = np.zeros(len(times), dtype=bool)
+    significant[after_onset], _ = fdr_correction(p_values, alpha=SIGNIFICANCE_LEVEL)
+
+    padded = np.concatenate(([False], significant, [False]))
+    starts, ends = np.flatnonzero(np.diff(padded.astype(int))).reshape(-1, 2).T
+    return [
+        (float(times[start]), float(times[end - 1]))
+        for start, end in zip(starts, ends, strict=True)
+    ]
+
+
 def _band_course(erds: AverageTFR, channels: tuple[str, ...], band) -> np.ndarray:
     return erds.get_data(picks=list(channels), fmin=band[0], fmax=band[1]).mean(
         axis=(0, 1)
@@ -278,19 +320,18 @@ def _plot_tfr_maps(erds: AverageTFR, title: str) -> plt.Figure:
     return fig
 
 
+def _mark_paper_windows(ax: plt.Axes, rhythm: str, channels: tuple[str, ...]) -> None:
+    for effect in EFFECTS:
+        if effect.rhythm == rhythm and effect.channels == channels:
+            ax.axvspan(*effect.window, color="#efefef", zorder=0)
+
+
 def _plot_band_courses(conditions: list[Condition], title: str) -> plt.Figure:
-    panels = [
-        ("Theta 4-7 Hz at FCz", "theta", ("FCz",)),
-        ("Alpha (IAF) at PO3/PO4", "alpha", ("PO3", "PO4")),
-        ("Alpha (IAF) at PO7/PO8", "alpha", ("PO7", "PO8")),
-    ]
     fig, axes = plt.subplots(
-        1, len(panels), figsize=(15, 4), sharex=True, layout="constrained"
+        1, len(PANELS), figsize=(15, 4), sharex=True, layout="constrained"
     )
-    for ax, (name, rhythm, channels) in zip(axes, panels, strict=True):
-        for effect in EFFECTS:
-            if effect.rhythm == rhythm and effect.channels == channels:
-                ax.axvspan(*effect.window, color="#efefef", zorder=0)
+    for ax, (name, rhythm, channels) in zip(axes, PANELS, strict=True):
+        _mark_paper_windows(ax, rhythm, channels)
         for c in conditions:
             ax.plot(
                 c.erds.times,
@@ -312,6 +353,35 @@ def _plot_band_courses(conditions: list[Condition], title: str) -> plt.Figure:
         frameon=False,
     )
     fig.suptitle(f"{title}; gray: analysis windows from the paper")
+    return fig
+
+
+def _plot_significance(
+    courses: dict[str, np.ndarray],
+    intervals: dict[str, list[tuple[float, float]]],
+    times: np.ndarray,
+    title: str,
+) -> plt.Figure:
+    step = times[1] - times[0]
+    fig, axes = plt.subplots(
+        1, len(PANELS), figsize=(15, 4), sharex=True, layout="constrained"
+    )
+    for ax, (name, rhythm, channels) in zip(axes, PANELS, strict=True):
+        _mark_paper_windows(ax, rhythm, channels)
+        for start, end in intervals[name]:
+            ax.axvspan(
+                start - step / 2, end + step / 2, ymax=0.04, color="#f47230", lw=0
+            )
+        ax.plot(times, courses[name].mean(axis=0), color="#257de0", linewidth=2)
+        ax.axhline(0, color="#999999", linewidth=0.8)
+        _mark_phases(ax)
+        ax.set_title(name)
+        ax.set_xlabel("Time from letter-set onset (s)")
+    axes[0].set_ylabel("ERD/ERS (%)")
+    fig.suptitle(
+        f"{title}\norange: differs from baseline (t-tests across trials, "
+        f"p < {SIGNIFICANCE_LEVEL} FDR-corrected); gray: windows from the paper"
+    )
     return fig
 
 
@@ -389,9 +459,11 @@ def _plot_effects(rows: list[dict], title: str) -> plt.Figure:
     return fig
 
 
-def _write_csv(rows: list[dict], path: Path) -> None:
+def _write_csv(
+    rows: list[dict], path: Path, fieldnames: list[str] | None = None
+) -> None:
     with path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(file, fieldnames=fieldnames or list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
 
@@ -441,14 +513,58 @@ def run_time_frequency(
     overview_iaf = _alpha_frequency(selected)
     title = f"sub-{subject}, {overview.nave} correct trials"
 
+    # Single-subject version of the paper's t-tests against baseline (Fig. 3)
+    overview_trials = _power(selected, picks=EFFECT_CHANNELS, average=False)
+    times = overview_trials.times
+    courses, intervals, interval_rows = {}, {}, []
+    for name, rhythm, channels in PANELS:
+        band = _band(rhythm, overview_iaf)
+        courses[name] = _single_trial_erds(overview_trials, channels, band)
+        intervals[name] = _significant_intervals(courses[name], times)
+        mean_course = courses[name].mean(axis=0)
+        for start, end in intervals[name]:
+            value = mean_course[(times >= start) & (times <= end)].mean()
+            interval_rows.append(
+                {
+                    "subject": subject,
+                    "rhythm": rhythm,
+                    "channel": "+".join(channels),
+                    "fmin": band[0],
+                    "fmax": band[1],
+                    "start": start,
+                    "end": end,
+                    "direction": "ERS" if value > 0 else "ERD",
+                    "erds_percent": round(float(value), 3),
+                }
+            )
+            print(f"{name}: {interval_rows[-1]['direction']} {start:.2f}-{end:.2f} s")
+
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     _write_csv(rows, RESULTS_DIR / "erds_effects.csv")
+    _write_csv(
+        interval_rows,
+        RESULTS_DIR / "significant_intervals.csv",
+        [
+            "subject",
+            "rhythm",
+            "channel",
+            "fmin",
+            "fmax",
+            "start",
+            "end",
+            "direction",
+            "erds_percent",
+        ],
+    )
     mne.time_frequency.write_tfrs(
         RESULTS_DIR / "power-tfr.h5", [c.power for c in conditions], overwrite=True
     )
     figures = {
         "tfr_maps.png": _plot_tfr_maps(overview, title),
         "band_courses.png": _plot_band_courses(conditions, f"sub-{subject}"),
+        "significance.png": _plot_significance(
+            courses, intervals, overview_trials.times, title
+        ),
         "topomaps.png": _plot_topomaps(overview, overview_iaf, title),
         "effects_by_difficulty.png": _plot_effects(rows, f"sub-{subject}"),
     }
