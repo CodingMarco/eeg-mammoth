@@ -14,7 +14,7 @@ Context: https://www.s-ccs.de/course_EEG/course.html
 | Filter | Band-pass filter 1–40 Hz | 0.1–40 Hz (but keep separate copy for ICA with 1 Hz high-pass) |
 | Bad Channels | Identify by visual inspection | Automate this using PyPREP |
 | 50 Hz | Already filtered out | Same (none for ICA) |
-| Artefacts | After ICA, ocular components identified and removed by hand | IC-Label |
+| Artefacts | After ICA, ocular components identified and removed by hand | IC-Label, also remove muscle artefacts |
 | Interpolate missing/removed/invalid channels | Spherical interpolation | Same (or leave out if possible?) |
 | Averaging | Probably mean (never specified) | Same |
 | Spatial transformations | Re-reference to common average; apply CSD | Same |

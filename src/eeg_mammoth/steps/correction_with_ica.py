@@ -10,7 +10,9 @@ def run_correction_with_ica(
     raw.filter(l_freq=1, h_freq=40)
     if debug:
         plt.ion()
-        raw.plot(use_opengl=True, theme="light", block=False)
+        raw.plot(
+            use_opengl=True, theme="light", block=False, title="Raw EEG data before ICA"
+        )
 
     # ICLabel expects the signal to be filtered from 1-100 Hz
     # See: https://mne.tools/mne-icalabel/stable/generated/examples/00_iclabel.html
@@ -32,15 +34,29 @@ def run_correction_with_ica(
     print(f"Fraction of variance explained by all components: {explained_var_ratio}")
 
     ic_labels = label_components(filt_raw, ica, method="iclabel")
-    for i, label in enumerate(ic_labels["labels"]):
+    labels = ic_labels["labels"]
+    for i, label in enumerate(labels):
         print(f"Component {i}: {label}")
 
     if debug:
         ica.plot_components()
         ica.plot_sources(raw, theme="light", block=False)
         ica.plot_properties(raw, picks=[0, 1, 2, 3, 4], verbose=False)
-        plt.show(block=True)
 
-    # TODO: apply corrections
+    exclude_idx = [
+        idx for idx, label in enumerate(labels) if label not in ["brain", "other"]
+    ]
+    print(f"Excluding these ICA components: {exclude_idx}")
+
+    ica.apply(raw, exclude=exclude_idx)
+
+    if debug:
+        raw.plot(
+            use_opengl=True,
+            theme="light",
+            block=False,
+            title="Raw EEG data after ICA-based artifact correction",
+        )
+        plt.show(block=True)
 
     return raw
