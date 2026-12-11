@@ -53,6 +53,12 @@ def _add_step_command(commands: argparse._SubParsersAction) -> None:
     )
     spatial.set_defaults(handler=_run_spatial)
 
+    time_frequency = steps.add_parser(
+        "time_frequency",
+        help="Compute ERD/ERS per subjective difficulty and save figures and values",
+    )
+    time_frequency.set_defaults(handler=_run_time_frequency)
+
     for step_parser in set(steps.choices.values()):
         step_parser.add_argument(
             "--debug",
@@ -130,9 +136,15 @@ def _run_spatial(*, force: bool = False, debug: bool = False) -> BaseEpochs:
     )
 
 
-def _run() -> BaseEpochs:
+def _run_time_frequency(*, force: bool = False, debug: bool = False) -> None:
+    from .steps.time_frequency import run_time_frequency
+
+    run_time_frequency(_run_spatial(), _run_filter_interpolate_average(), debug=debug)
+
+
+def _run() -> None:
     # Just run the latest implemented step with no force
-    return _run_spatial()
+    _run_time_frequency()
 
 
 def main() -> None:
