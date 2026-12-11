@@ -17,8 +17,8 @@ Context: https://www.s-ccs.de/course_EEG/course.html
 | Artefacts | After ICA, ocular components identified and removed by hand | IC-Label, also remove muscle artefacts |
 | Interpolate missing/removed/invalid channels | Spherical interpolation | Same (or leave out if possible?) |
 | Averaging | Probably mean (never specified) | Same |
-| Spatial transformations | Re-reference to common average; apply CSD | Same |
 | Epoch creation & trial selection | Add calculated event labels; epoching; retain correct responses; remove contaminated epochs | Subsep 1,2: Same, autoreject contaminated epochs |
+| Spatial transformations | Re-reference to common average; apply CSD | Same |
 | Baseline correction | −400 to −100 | BSL regression |
 | Statistic | One-sample t-tests against zero, then FDR correction | Same |
 
