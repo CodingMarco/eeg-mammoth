@@ -3,7 +3,7 @@ import numpy as np
 import pyprep
 
 
-def prep(raw: mne.io.Raw) -> mne.io.Raw:
+def prep(raw: mne.io.BaseRaw) -> mne.io.BaseRaw:
     sfreq = raw.info["sfreq"]
     lfreq = raw.info["line_freq"]
     prep_params = {

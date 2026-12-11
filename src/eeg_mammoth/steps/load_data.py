@@ -8,7 +8,7 @@ def load_data() -> mne.io.Raw:
     bids_path = BIDSPath(
         root=bids_root, subject=subject, session=session, task=task, datatype="eeg"
     )
-    raw = read_raw_bids(bids_path=bids_path, return_event_dict=True)
+    raw = read_raw_bids(bids_path=bids_path)
     raw.load_data()
 
     # this makes the processing a lot faster. The original sample rate is 1000Hz

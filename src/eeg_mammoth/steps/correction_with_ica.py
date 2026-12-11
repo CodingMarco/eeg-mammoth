@@ -4,7 +4,7 @@ from mne.preprocessing import ICA
 from mne_icalabel import label_components
 
 
-def run_correction_with_ica(raw: mne.io.Raw) -> mne.io.Raw:
+def run_correction_with_ica(raw: mne.io.BaseRaw) -> mne.io.BaseRaw:
     plt.ion()
     raw.filter(l_freq=1, h_freq=40)
     raw.plot(use_opengl=True, theme="light", block=False)
@@ -35,7 +35,7 @@ def run_correction_with_ica(raw: mne.io.Raw) -> mne.io.Raw:
     ic_labels = label_components(filt_raw, ica, method="iclabel")
     for i, label in enumerate(ic_labels["labels"]):
         print(f"Component {i}: {label}")
-    ica.plot_properties(raw, picks=list(range(15)), verbose=False)
+    ica.plot_properties(raw, picks=[0, 1, 2, 3, 4], verbose=False)
 
     plt.show(block=True)
 

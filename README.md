@@ -37,9 +37,16 @@ uv run eeg-mammoth --help
 # Run just the "download" step
 uv run eeg-mammoth step download
 
-# Run the whole pipeline
-uv run eeg-mammoth run --out derivatives/mammoth
+# Run the "prep" step (or reuse its checkpoint if it exists)
+# and save the result as a new checkpoint
+uv run eeg-mammoth step prep
 
-# Run a single step on a prepared recording
-uv run eeg-mammoth step interpolate --input prepared_raw.fif --output interpolated_raw.fif
+# Use cached prep checkpoint as input but force re-running the "ica" step,
+# even if its checkpoint already exists
+uv run eeg-mammoth step ica --force
 ```
+
+## Adding a step
+
+- Add the actual step in `src/eeg_mammoth/steps/`.
+- Add a CLI handler in `src/eeg_mammoth/__init__.py` (copy & modify an existing one)
