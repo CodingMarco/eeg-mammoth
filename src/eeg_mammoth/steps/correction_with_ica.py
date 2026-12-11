@@ -3,6 +3,8 @@ import mne
 from mne.preprocessing import ICA
 from mne_icalabel import label_components
 
+from eeg_mammoth.config import ica_n_components
+
 
 def run_correction_with_ica(
     raw: mne.io.BaseRaw, *, debug: bool = False
@@ -20,7 +22,7 @@ def run_correction_with_ica(
 
     # The extended infomax ICA algorithm is required for ICLabel
     ica = ICA(
-        n_components=15,
+        n_components=ica_n_components,
         max_iter="auto",
         method="infomax",
         rng=830834217,
@@ -45,7 +47,7 @@ def run_correction_with_ica(
         ]
         ica.plot_components()
         ica.plot_sources(raw, theme="light", block=False)
-        ica.plot_properties(raw, picks=[0, 1, 2, 3, 4], verbose=False)
+        ica.plot_properties(raw, picks=[0, 3, 1, 6, 7, 8], verbose=False)
 
     exclude_idx = [
         idx for idx, label in enumerate(labels) if label not in ["brain", "other"]

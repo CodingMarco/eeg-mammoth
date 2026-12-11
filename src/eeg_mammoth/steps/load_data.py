@@ -1,7 +1,7 @@
 import mne
 from mne_bids import BIDSPath, read_raw_bids
 
-from eeg_mammoth.config import bids_root, resampleRate, session, subject, task
+from eeg_mammoth.config import bids_root, resample_rate, session, subject, task
 
 
 def load_data() -> mne.io.BaseRaw:
@@ -12,5 +12,5 @@ def load_data() -> mne.io.BaseRaw:
     raw.load_data()
 
     # this makes the processing a lot faster. The original sample rate is 1000Hz
-    raw.resample(resampleRate)
+    raw.resample(resample_rate)
     return raw

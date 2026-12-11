@@ -81,7 +81,9 @@ def _run_ica(*, force: bool = False, debug: bool = False) -> BaseRaw:
     from .steps.correction_with_ica import run_correction_with_ica
 
     return reuse_or_build_raw(
-        "ica", lambda: run_correction_with_ica(_run_prep(), debug=debug), force=force
+        "ica",
+        lambda: run_correction_with_ica(_run_prep(), debug=debug),
+        force=force,
     )
 
 
@@ -99,7 +101,7 @@ def _run_filter_interpolate_average(
 
 def _run() -> BaseRaw:
     # Just run the latest implemented step with no force
-    return _run_ica()
+    return _run_filter_interpolate_average()
 
 
 def main() -> None:
