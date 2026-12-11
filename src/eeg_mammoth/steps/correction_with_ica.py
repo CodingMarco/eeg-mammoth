@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 import mne
+from matplotlib.figure import Figure
 from mne.preprocessing import ICA
 from mne_icalabel import label_components
 
@@ -39,6 +40,11 @@ def run_correction_with_ica(
         print(f"Component {i}: {label}")
 
     if debug:
+        # Add add labels from ICLabel to component names so that they show up in the plots
+        ica._ica_names = [
+            f"{name} {label}"
+            for name, label in zip(ica._ica_names, labels, strict=True)
+        ]
         ica.plot_components()
         ica.plot_sources(raw, theme="light", block=False)
         ica.plot_properties(raw, picks=[0, 1, 2, 3, 4], verbose=False)
